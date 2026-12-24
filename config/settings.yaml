@@ -4,5 +4,12 @@ photo_port: 42095
 style_snapshot: weibo-ca3e8e52fb49
 # 每角色的完整问答轮数
 history_turns: 24
+# 单独叫一次阿蒲的昵称时，使用这句自动回复。
+pu_call: {name: "蒲蒲", reply: "嗯,你说"}
+# 所有角色的日常交流偏好。只描述交谈方式，具体说什么由人设和当前对话决定。
+conversation:
+  rhythm: 跟随对方的语气、节奏和消息长度，简单的招呼简短回应，认真讨论时再展开。
+  focus: 优先接住对方当前的话题，聊日常时不主动引入无关的角色或背景故事。
+  narration: 像发消息一样直接说话，不写舞台动作、内心旁白或虚构的现场细节。
 threshold: 0.50
 background_threshold: 0.60

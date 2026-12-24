@@ -26,6 +26,39 @@ class TataTest(unittest.TestCase):
             self.assertEqual(chat.switch_request(text), (None, text))
         self.assertTrue(any(h["entity"]["name"] == "塔拉撒里昂" for h in chat.character_hits("塔塔是谁")))
 
+    def test_address_active_role(self):
+        """点名当前角色只是在跟他说话，明确的切换命令仍然有效。"""
+        turns = ["蒲蒲，早上好", "/tata", "塔塔", "鱼大王，你在吗", "/pu"]
+        result = {"choices": [{"message": {"content": "模型回复"}}]}
+        with patch("sys.argv", ["chat", "--ask", *turns]), patch("sys.stdout", new_callable=io.StringIO) as out, \
+                patch.object(chat, "dashscope", return_value=result) as api, patch.object(chat, "client") as db:
+            chat.main()
+        self.assertEqual([c.kwargs["messages"][-1]["content"] for c in api.call_args_list],
+                         [turns[0], turns[2], turns[3]])
+        self.assertEqual(out.getvalue().count(chat.VOICES[chat.TATA]["hello"]), 1)
+        self.assertTrue(out.getvalue().strip().endswith("阿蒲 > 嗯，我在。"))
+        db.assert_not_called()
+
+    @patch.object(chat, "dashscope")
+    def test_lore_context(self, api):
+        """模型收到塔塔的身份、作品设定和共同边界，台词原样写入历史。"""
+        history = []
+        for text in ("人类的音乐才是最棒的", "你是猪头", "你送过谶什么？", "小说家呢"):
+            raw = f"模型回复第{len(history) // 2 + 1}轮"
+            api.return_value = {"choices": [{"message": {"content": raw}}]}
+            hits = chat.character_hits(text, chat.TATA)
+            self.assertEqual(chat.reply(history, text, hits, chat.TATA), raw)
+            messages = api.call_args.kwargs["messages"]
+            self.assertEqual(messages[1:], history[:-1])
+            self.assertEqual(history[-1]["content"], raw)
+            prompt = messages[0]["content"]
+            self.assertIn("以塔拉撒里昂第一人称", prompt)
+            self.assertIn("没有依据的情节不要补写", prompt)
+            self.assertIn((chat.ROOT / "prompts/conversation.md").read_text(encoding="utf8"), prompt)
+            self.assertIn("写出你们的蒲熠星", prompt)
+            for hit in hits:
+                self.assertIn(hit["entity"]["text"], prompt)
+
     def test_session(self):
         """验证切回后恢复上下文。"""
         argv = ["chat", "--ask", "你好", "我要和塔塔聊天，今天累了", "你好", "切回阿蒲",
@@ -37,14 +70,17 @@ class TataTest(unittest.TestCase):
             chat.main()
         client.assert_not_called()
         embed.assert_not_called()
-        first, second, pu, resumed = [c.kwargs["messages"] for c in api.call_args_list]
+        initial, first, second, pu, resumed, reset = [c.kwargs["messages"] for c in api.call_args_list]
+        self.assertEqual(initial[-1]["content"], "你好")
         self.assertEqual([m["content"] for m in first[1:]], ["今天累了"])
         self.assertIn("以塔拉撒里昂第一人称", first[0]["content"])
         self.assertEqual(second[1], first[1])
         self.assertIn("以创作者视角", pu[0]["content"])
-        self.assertEqual([m["content"] for m in pu[1:]], ["你好", "你好呀。", "塔塔是谁"])
+        self.assertEqual([m["content"] for m in pu[1:]], ["你好", "收到", "塔塔是谁"])
         self.assertEqual(resumed[1:4], second[1:])
         self.assertIn("人鱼歌王", resumed[0]["content"])
         self.assertNotIn("以下仅为", resumed[0]["content"])
-        self.assertTrue(out.getvalue().strip().endswith("阿蒲 > 你好呀。"))
+        self.assertEqual(reset, initial)
+        self.assertEqual(len(reset), 2)
+        self.assertTrue(out.getvalue().strip().endswith("阿蒲 > 收到"))
         self.assertNotIn("已参考", out.getvalue())

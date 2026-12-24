@@ -37,6 +37,6 @@ class CharacterTest(unittest.TestCase):
         hit = dict(distance=1, entity=row)
         c.search.side_effect = [[[hit]], [[]], [[hit]], [[hit]]]
         self.assertEqual(chat.retrieve(c, "泡面"), [])
-        self.assertNotIn(row["text"], chat.build_prompt([hit]))
+        self.assertNotIn(row["text"], chat.build_prompt([dict(hit, collection=chat.KNOWLEDGE)]))
         self.assertNotIn("铃弗瑞迪尔", chat.build_prompt([]))
         embed.assert_called_once()

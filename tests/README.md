@@ -16,13 +16,14 @@ python -B -m unittest discover -s tests -v
 
 | 文件 | 测什么 |
 | --- | --- |
-| [`test_chat.py`](test_chat.py) | `scripts/chat.py`：回复旁白清理、`/refs` 仅手动查看、问候本地回复、人设关键词、四集合检索条数与阈值、别名命中、最近 24 轮上下文；`style_store.embed()` 的向量批次/维度校验 |
+| [`test_chat.py`](test_chat.py) | `scripts/chat.py`：回复旁白清理、`/refs` 仅手动查看、模型生成问候、空回复处理、风格与事实分区、四集合检索条数与阈值、别名命中、最近 24 轮上下文；`style_store.embed()` 的向量批次/维度校验 |
 | [`test_dataset.py`](test_dataset.py) | `scripts/build_dataset.py`：日存档解析、标题与微博 ID 校验、记忆盒子日期提取、不猜缺失日期、整理内容过滤、精确与近似去重；用 `runpy` 直接加载脚本 |
 | [`test_knowledge.py`](test_knowledge.py) | `scripts/build_knowledge.py`：切片拼接可还原且每片不超过 420 字、隐私与版式噪声过滤 |
 | [`test_oc.py`](test_oc.py) | 虚构角色检索：七个角色的名单和别名、“铃兰怎么养”等普通说法不误触、旧帖被过滤且不进提示词 |
 | [`test_oc_switch.py`](test_oc_switch.py) | 角色切换语句识别、七个虚构角色各自第一人称提示词、角色间上下文隔离、`/new` 重置、不访问 Milvus |
 | [`test_tata.py`](test_tata.py) | 塔塔角色切换、提及“塔塔是谁”不切换、切回阿蒲与切回后上下文恢复 |
-| [`test_pu_dialogue.py`](test_pu_dialogue.py) | 阿蒲日常对话：语气反馈提示、普通一天提示、关系别名边界、独立问候可在本地回复 |
+| [`test_pu_dialogue.py`](test_pu_dialogue.py) | 阿蒲的常驻人设、能力边界、资料来源与多轮消息。模拟模型只验证调用内容和流程，实际语气需另行试聊 |
+| [`test_user_profile.py`](test_user_profile.py) | 共享昵称、分角色回喊偏好和历史隔离 |
 | [`test_profile_morse.py`](test_profile_morse.py) | 摩斯翻译请求识别、拼音转写、双语会话命令、人物资料卡片匹配与隐私问题拦截 |
 | [`test_photos.py`](test_photos.py) | 相册服务：页面/列表/标注、`X-Review` 校验、试抽避开最近发送、路径穿越被拒绝；用内存 SQLite 和 FastAPI `TestClient` |
 

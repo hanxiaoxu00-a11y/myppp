@@ -1,6 +1,6 @@
 """test_chat：试聊核心逻辑的单元测试。
 
-覆盖：回复旁白清理、/refs 仅手动查看、独立问候本地回复、人设提示词、四集合检索条数与阈值、
+覆盖：回复旁白清理、/refs 仅手动查看、问候交给模型、人设提示词、事实检索与样本隔离、
 别名命中、最近 24 轮上下文窗口，以及 backend/style_store.py 的向量批次校验。
 测试对象：scripts/chat.py、backend/style_store.py；百炼和 Milvus 均以 mock 替代，不访问真实服务。
 """
@@ -16,8 +16,14 @@ class ChatTest(unittest.TestCase):
     def test_only_dialogue_in_history(self, api):
         """验证只保留可见正文。"""
         cases = [
+            ("（小声）刚才没说清。\n（删掉重来）你说我呀？", "刚才没说清。\n你说我呀？"),
+            ("小声（音量小）\n```\n（小声）\n```", "小声（音量小）\n```\n（小声）\n```"),
             ("呀～来啦！\n（手机屏幕亮着，我刚把耳机线绕好，顺手戳了戳对话框）\n你好", "呀～来啦！\n你好"),
             ("啊？\n（停顿半秒，笑）\n我是阿蒲。\n（眨眨眼）\n你信吗？", "啊？\n我是阿蒲。\n你信吗？"),
+            ("我喜欢这部电影（动作片）。", "我喜欢这部电影（动作片）。"),
+            ("（周五）见！", "（周五）见！"),
+            ("（我也想去）", "（我也想去）"),
+            ("(1) 书里有一章（沉默的代价）", "(1) 书里有一章（沉默的代价）"),
             ("<think>草稿\n草稿</think>明天（周五）见", "明天（周五）见"),
         ]
         for raw, expected in cases:
@@ -25,6 +31,16 @@ class ChatTest(unittest.TestCase):
             history = []
             self.assertEqual(chat.reply(history, "今天怎么样", []), expected)
             self.assertEqual(history[-1]["content"], expected)
+
+    @patch.object(chat, "dashscope")
+    def test_empty_reply(self, api):
+        """模型没有给出正文时不拼接替代台词，不写回历史。"""
+        api.return_value = {"choices": [{"message": {"content": "<think>草稿</think>"}}]}
+        history = []
+        with self.assertRaises(chat.EmptyReply):
+            chat.reply(history, "早上好", [])
+        self.assertEqual(history, [])
+        api.assert_called_once()
 
     def test_refs_on_request_only(self):
         """验证显式请求才展示来源。"""
@@ -37,14 +53,17 @@ class ChatTest(unittest.TestCase):
             chat.main()
         self.assertEqual(out.getvalue().count("已参考"), 1)
 
-    def test_greeting(self):
-        """验证问候与实质问题的区分。"""
-        with patch.object(chat, "dashscope") as api:
-            history = []
-            self.assertEqual(chat.reply(history, "蒲蒲早上好~~", []), "早啊～")
-            api.assert_not_called()
-            self.assertEqual(history[-1]["content"], "早啊～")
-        self.assertIsNone(chat.greeting("蒲蒲早上好，三个瓜叫什么？"))
+    @patch.object(chat, "dashscope")
+    def test_greeting(self, api):
+        """连续问候分别调用模型，历史保留完整对话，带问题时仍可检索。"""
+        history = []
+        for raw in ("第一条模型回复", "第二条模型回复"):
+            api.return_value = {"choices": [{"message": {"content": raw}}]}
+            self.assertEqual(chat.reply(history, "蒲蒲早上好~~", []), raw)
+            self.assertEqual(history[-1]["content"], raw)
+        self.assertEqual(api.call_count, 2)
+        self.assertEqual(api.call_args.kwargs["messages"][1:], history[:-1])
+        self.assertTrue(chat.lookup_query("蒲蒲早上好，三个瓜叫什么？", history))
         self.assertEqual(chat.dialogue_only("早啊～（刚把咖啡杯从嘴边拿下来，还带着点热气）"), "早啊～")
 
     def test_persona_without_retrieval(self):
@@ -55,25 +74,31 @@ class ChatTest(unittest.TestCase):
 
     @patch.object(chat, "embed")
     def test_four_collections(self, embed):
-        """验证四类集合的召回和阈值。"""
+        """语气和接话材料与背景分区，低分、内部标记不外发，OC 不混入阿蒲的样本。"""
         from unittest.mock import Mock
         c = Mock()
+        row = dict(source="official", original_date="2024", text="背景甲", weibo_id="1")
         c.search.side_effect = [
-            [[{"distance":0.61, "entity":{"text":"例句甲"}}]],
-            [[{"distance":0.8, "entity":{"text":"接话乙", "pattern":"不外发"}}]],
-            [[]], [[]],
+            [[dict(distance=0.61, entity={"text": "微博短句"})]],
+            [[dict(distance=0.8, entity={"text": "匿名场景", "pattern": "内部标记"})]],
+            [[dict(distance=0.61, entity=row), dict(distance=0.59, entity=dict(row, text="背景乙", weibo_id="2"))]],
+            [[]],
         ]
         hits = chat.retrieve(c, "测试")
         embed.assert_called_once_with(["测试"])
-        self.assertEqual([h["collection"] for h in hits], ["persona_style","dialogue_examples"])
-        self.assertEqual([call.kwargs["limit"] for call in c.search.call_args_list], [3,1,4,100])
+        self.assertEqual([(call.args[0], call.kwargs["limit"]) for call in c.search.call_args_list],
+                         [(chat.TABLE, 3), (chat.INTERACTIONS, 1), (chat.KNOWLEDGE, 4), (chat.MEMES, 100)])
         prompt = chat.build_prompt(hits)
-        self.assertIn("例句甲", prompt)
-        self.assertIn("接话乙", prompt)
-        self.assertNotIn("不外发", prompt)
+        voice, background = prompt.split("历史背景，仅在相关时参考")
+        for sample in ("微博短句", "匿名场景"):
+            self.assertIn(sample, voice)
+            self.assertNotIn(sample, background)
+            self.assertNotIn(sample, chat.build_prompt(hits, chat.TATA))
+        self.assertIn("背景甲", background)
+        self.assertNotIn("背景乙", prompt)
+        self.assertNotIn("内部标记", prompt)
         hits[1]["distance"] = 0.49
-        self.assertNotIn("接话乙", chat.build_prompt(hits))
-        self.assertNotIn("四十字", chat.build_prompt([]))
+        self.assertNotIn("匿名场景", chat.build_prompt(hits))
 
     @patch.object(chat, "embed")
     def test_alias(self, embed):
@@ -94,8 +119,9 @@ class ChatTest(unittest.TestCase):
     def test_context(self, api):
         """验证最近问答窗口。"""
         api.return_value = {"choices":[{"message":{"content":"土豆。"}}]}
-        hits = [{"entity":{"text":"例句甲"}, "distance":0.7},
-                {"entity":{"text":"例句乙"}, "distance":0.1}]
+        hits = [dict(collection=chat.KNOWLEDGE, distance=score,
+                     entity=dict(text=text, source="official", original_date="2024", weibo_id=text))
+                for text, score in [("例句甲", 0.7), ("例句乙", 0.1)]]
         history = []
         for i in range(chat.HISTORY_TURNS+1):
             chat.reply(history, str(i), hits)

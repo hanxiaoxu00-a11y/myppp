@@ -51,13 +51,13 @@ if len(DISPLAY) != len(ROSTER) or set(PROFILES) != set(VOICES) or set(PROFILES) 
     raise ValueError("角色注册表、身份资料与问候配置不一致")
 
 
-def switch_request(text):
-    """只识别直接请求，保留同条消息里的下一句话。"""
+def switch_request(text, active=None):
+    """识别显式切换和跨角色点名，叫当前角色时保留完整原话。"""
     command = re.fullmatch(r"(/[a-z]+)(?:[\s，,：:]+(.*))?", text, re.I | re.S)
     if command and command[1].lower() in COMMANDS:
         return COMMANDS[command[1].lower()], (command[2] or "").strip()
     called = BY_ALIAS.get(text.rstrip("~～！!？?。").lower())
-    if called in PROFILES:
+    if called in PROFILES and called != active:
         return called, ""
     if not re.search(ALL_NAMES, text, re.I):
         return None, text
@@ -77,8 +77,8 @@ def switch_request(text):
             return role, "聊聊" + topic[1]
     # 直接点名提问与第三人称询问分开，例如“谶，你是谁”和“谶是谁”。
     address = re.fullmatch(rf"({ALL_NAMES})[，,：: ]*\s*((?:你|早安|晚安|在吗|早上好).*)", text, re.I | re.S)
-    if address:
-        return BY_ALIAS[address[1].lower()], address[2]
+    if address and (target := BY_ALIAS[address[1].lower()]) != active:
+        return target, address[2]
     return None, text
 
 

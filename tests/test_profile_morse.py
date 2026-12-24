@@ -39,12 +39,13 @@ class MorseTest(unittest.TestCase):
                 "i love you 用摩斯密码怎么说", "/refs"]
         with patch("sys.argv", argv), patch("sys.stdout", new_callable=io.StringIO) as out, \
                 patch.object(chat, "client") as db, patch.object(chat, "dashscope") as api:
+            api.side_effect = [{"choices": [{"message": {"content": msg}}]} for msg in ("下午好", "早安。")]
             chat.main()
         db.assert_not_called()
-        api.assert_not_called()
+        self.assertEqual(api.call_count, 2)
         log = out.getvalue()
         self.assertIn("中文和摩斯码双语已开启", log)
-        self.assertIn("塔塔 > 本王在。想跟我聊什么？\n阿蒲 >", log)
+        self.assertIn("塔塔 > 本王在。想跟我聊什么？\n阿蒲 > 嗯，我在。", log)
         self.assertIn("早安。\n  本轮没有引用资料", log)
         self.assertIn(".. / .-.. --- ...- . / -.-- --- ..-", log)
 
@@ -56,6 +57,9 @@ class MorseTest(unittest.TestCase):
         for q in ("今天是我生日", "我想学街舞", "塔塔的生日", "芈十四的生日", "生日快乐",
                   "我明天过生日", "14岁生日", "铃兰生日", "我刚考上研究生"):
             self.assertEqual(chat.profile_matches(q), [])
-        self.assertIn("私人空间", chat.local_reply("你和芈十四怎么样"))
+        question = "你和芈十四怎么样"
+        self.assertEqual(chat.profile_matches(question), [])
+        self.assertFalse(chat.lookup_query(question, []))
+        self.assertIn(chat.SHISI["context"], chat.build_prompt([], text=question))
         for card in chat.CARDS:
             self.assertTrue(card["source"] and card["keys"] and card["reply"])

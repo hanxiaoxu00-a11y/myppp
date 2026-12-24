@@ -23,3 +23,5 @@ venv/
 /storage/*
 !/storage/README.md
 /datasets/hua_profile/
+# 个人称呼只保存在本机；仓库仅提供空白模板。
+/config/user.local.yaml

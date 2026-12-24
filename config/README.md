@@ -13,6 +13,16 @@ roles:
 增加角色时同步维护 characters.yaml、data/works/oc/characters.jsonl 的身份与故事，以及 prompts/oc_voices.json 的 hello 和 voice。使用小写英文字母命令，避免重复名字。
 
 
+## 让角色从一开始就认识你
+
+把 [user.example.yaml](user.example.yaml) 复制为同目录的 `user.local.yaml`。已有配置只要改其中的 `nickname` 一行，重启聊天后所有角色生效。个人配置默认被 Git 忽略。
+
+- `nickname` 是所有角色共用的昵称，随人设发给当前选择的聊天模型。留空则关闭。不会拿昵称去查知识库。
+- 阿蒲单次点名的称呼和自动回复在 [settings.yaml](settings.yaml) 的 `pu_call`。整句只连喊至少两声“蒲蒲”时，根据本机 `mirror_calls` 中的呼喊单位重复你的昵称，末尾加一次 `suffix`。其他角色仍由模型参考回喊偏好。设为 `mirror_calls: {}` 可取消回喊偏好。
+- `/new` 清空各角色的对话历史，保留个人配置。昵称可以跨重启使用，历史记录仍只在内存里。
+
+[settings.yaml](settings.yaml) 的 `conversation` 描述所有角色共有的交流方式。角色自己的语气由 [人设文件](../prompts/README.md) 决定。
+
 ## 供应商接口参考
 
 配置里的 url 是基础地址，客户端统一追加 /chat/completions。可查阅 [DeepSeek](https://api-docs.deepseek.com/)、[豆包方舟](https://www.volcengine.com/docs/82379/1298454)、[OpenAI](https://platform.openai.com/docs/api-reference/chat/create) 和 [Ollama](https://docs.ollama.com/api/openai-compatibility) 的接口说明。只支持一次性返回完整正文的模型。

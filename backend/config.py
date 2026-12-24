@@ -32,3 +32,7 @@ if MODELS.get("default_model") not in MODELS["models"]:
 HISTORY_TURNS = SETTINGS["history_turns"]
 if type(HISTORY_TURNS) is not int or HISTORY_TURNS < 1:
     raise ValueError("history_turns 必须是正整数")
+if not isinstance(SETTINGS.get("conversation"), dict) or not all(
+    isinstance(value, str) for value in SETTINGS["conversation"].values()
+):
+    raise ValueError("settings.yaml 的 conversation 应为交流偏好到文字说明的映射")
