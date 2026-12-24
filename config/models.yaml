@@ -1,0 +1,22 @@
+# 缩进两个空格。模型别名用作索引，密钥只填在 .env。
+default_model: qwen
+# 例如把下一行改为 roles: {塔塔: deepseek}，其他角色仍用默认模型。
+roles: {}
+providers:
+  dashscope: {url: https://dashscope.aliyuncs.com/compatible-mode/v1, key: DASHSCOPE_API_KEY}
+  deepseek: {url: https://api.deepseek.com, key: DEEPSEEK_API_KEY}
+  doubao: {url: https://ark.cn-beijing.volces.com/api/v3, key: DOUBAO_API_KEY}
+  openai: {url: https://api.openai.com/v1, key: OPENAI_API_KEY}
+  ollama: {url: http://127.0.0.1:11434/v1}
+# 未使用的模型可以留空。启用前填入账号可用的模型 ID 或本地模型名。
+models:
+  qwen:
+    provider: dashscope
+    model: qwen-plus
+    params: {temperature: 0.65, max_tokens: 384, enable_thinking: false}
+  deepseek: {provider: deepseek, model: null, params: {max_tokens: 384}}
+  doubao: {provider: doubao, model: null, params: {max_tokens: 384}}
+  openai: {provider: openai, model: null, params: {max_completion_tokens: 384}}
+  ollama: {provider: ollama, model: null, params: {max_tokens: 384}}
+# 现有集合按此向量空间建库。换聊天模型请保持这里不动。
+embedding: {provider: dashscope, model: text-embedding-v4, dimensions: 1024}

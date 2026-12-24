@@ -1,0 +1,25 @@
+# 数据默认拒绝，用白名单覆盖未知格式、大小写混合和无扩展名媒体
+/data/**
+!/data/**/
+!/data/**/*.[mM][dD]
+!/data/works/**/*.json
+!/data/works/**/*.jsonl
+!/data/XHS_data/.gitkeep
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.vscode/
+.pytest_cache/
+*.log
+*.tmp
+*.sqlite*
+*.db*
+/storage/*
+!/storage/README.md
+/datasets/hua_profile/

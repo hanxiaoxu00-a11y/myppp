@@ -1,0 +1,8 @@
+# 本地服务和已有快照
+milvus: {uri: 'http://127.0.0.1:42094', database: pu_wb}
+photo_port: 42095
+style_snapshot: weibo-ca3e8e52fb49
+# 每角色的完整问答轮数
+history_turns: 24
+threshold: 0.50
+background_threshold: 0.60

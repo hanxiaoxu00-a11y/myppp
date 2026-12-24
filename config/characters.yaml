@@ -1,0 +1,43 @@
+# 键是斜杠命令。name 对应资料中的全名，label 是会话键，aliases 补充检索别名。
+/jinxing:
+  name: 烬行
+  label: 烬行
+  aliases:
+  - 队长
+  - 酒吧老板
+  gender: 男性
+/duyi:
+  name: 度漪
+  label: 度漪
+  aliases:
+  - 最后一个古人类
+  gender: 男性
+/tata:
+  name: 塔拉撒里昂
+  label: 塔塔
+  aliases:
+  - 人鱼大王
+  - 人鱼王
+  gender: 男性
+/chen:
+  name: 谶
+  label: 谶
+  aliases: []
+  gender: 男性
+/linglan:
+  name: 铃弗瑞迪尔
+  label: 铃兰
+  aliases: []
+  gender: 男性
+/saiboen:
+  name: 赛博恩
+  label: 赛博恩
+  aliases: []
+  gender: 男性
+/siwode:
+  name: 斯沃德·麦伦
+  label: 斯沃德
+  aliases:
+  - 半兽人
+  - 猫猫
+  gender: 男性
