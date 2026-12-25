@@ -1,10 +1,10 @@
-"""命令行聊天入口。日常直接接话，查资料时才检索 Milvus。
+"""命令行聊天入口。日常直接接话，每轮按阈值检索 Milvus，不相关自然不注入。
 
 入口：python -B -m scripts.chat [--ask 消息...] [--no-rag]。
 会话命令：/oc 列出七个角色，按名字或快捷命令切换，/pu 返回阿蒲，/morse 开关双语摩斯码，/refs 查看最近检索来源，
 /rag 开关检索，/new 重置上下文，/quit 退出。
-内部顺序：角色与命令解析（switch_request、morse、profile_matches/character_hits）
-→ 检索（retrieve/selected）→ 组装提示词（build_prompt）→ 调用模型（reply）→ 清理旁白（dialogue_only）。
+内部顺序：角色与命令解析（switch_request、morse、character_hits）
+→ 检索（retrieve/selected）→ 组装提示词（build_prompt）→ 调用模型（reply）→ 清理思考标签（dialogue_only）。
 依赖：prompts/ 下的人设、data/works/、Milvus 四个微博相关集合及五个资料集合、
 config/models.yaml 指定的供应商密钥；聊天记录只保存在内存，不落盘。
 """
@@ -23,16 +23,15 @@ from backend.domain.catalog import OC
 from backend.application.characters import (ALIASES, PROFILES, VOICES, OC_ROWS, BY_ALIAS, TATA,
                                             PU, OC_IDS, OC_FILTER, COMMANDS, switch_request,
                                             character_hits, oc_menu)
-from backend.application.intent import profile_matches, lookup_query, mentions_shisi, SHISI, CARDS
 from backend.application.prompts import build_prompt
 from backend.application import chat, retrieval
 from backend.application.chat import EmptyReply, dialogue_only, turn
 from backend.application.retrieval import selected
 
 
-def retrieve(c, text, include_works=False, cards=()):
+def retrieve(c, text, include_works=False):
     """兼容旧调用签名，将向量化服务注入检索用例。"""
-    return retrieval.retrieve(c, text, include_works, cards, embed=embed)
+    return retrieval.retrieve(c, text, include_works, embed=embed)
 
 
 def reply(history, text, hits, role=PU):

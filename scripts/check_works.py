@@ -3,7 +3,6 @@ from backend import works as w
 from contextlib import closing
 from backend.style_store import client, embed
 from backend.pipeline.sync import parts
-from backend.application.intent import profile_matches
 from backend.application.retrieval import selected
 from backend.application.prompts import build_prompt
 import argparse
@@ -53,7 +52,7 @@ def main():
         for batch in parts(CASES,10):
             vectors = embed([q for q,_,_ in batch])
             for (q,t,title),vec in zip(batch,vectors):
-                hits = w.search(c,q,vec,profile_matches(q))
+                hits = w.search(c, q, vec)
                 adopted = [(h["collection"],h["entity"]["title"]) for h in hits if selected(h)]
                 passed = (t,title) in adopted if t else not adopted
                 if q in REQUIRED:
