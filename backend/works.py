@@ -41,75 +41,48 @@ def titles(text):
     return {name for name,a in found.items() if not any(a!=b and a in b for b in found.values())}
 
 
-def search(c, text, vector, cards=()):
-    """混合检索。题名约束优先，在同一作品内区分署名、背景和词眼。"""
+def search(c, text, vector):
+    """混合检索。题名约束优先，按相似度和阈值选片，保留剧透开关。"""
     named = titles(text)
-    topics = {card["topic"] for card in cards}
     key = norm(text)
-    if not topics and not re.search("我(?:自己)?的名字|我的生日|我家",text):
-        topics = {title for title, terms in catalog()[PROFILE] if any(
-            len(k)>=5 and k in key for k in terms.split("|")[1:])}
-    oc = bool(re.search("哪个角色|那个角色|角色是谁|人物是谁|哪个猎手|哪位角色|半兽人剑客",text))
-    cross = bool(re.search("母题|共同|哲学|存在主义|自由意志|联系",text))
-    author = bool(re.search("作词|作曲|演唱|发行|翻唱|哪年|专辑|编曲",text))
-    focus = bool(re.search("词眼|巧思|设计|意象", text))
-    spoiler = bool(re.search("可以剧透|允许剧透|读完了|讲讲结局|结局是什么",text)) and "不要" not in text
+    spoiler = bool(re.search("可以剧透|允许剧透|读完了|讲讲结局|结局是什么", text)) and "不要" not in text
+    oc = bool(re.search("哪个角色|那个角色|角色是谁|人物是谁|哪个猎手|哪位角色", text))
+    topics = {title for title, terms in catalog()[PROFILE] if any(
+        len(k) >= 5 and k in key for k in terms.split("|")[1:])}
     pool = []
     for table in ([OC] if oc else [MUSIC, BOOKS, PHIL, PROFILE]):
         choices = {title for title, _ in catalog()[table]} & named
-        if named and not choices and not (cross and table == PHIL):
+        if named and not choices:
             continue
-        if topics and not named and not oc and table!=PROFILE:
+        if topics and not named and not oc and table != PROFILE:
             continue
-        constraints = choices or (topics if table==PROFILE else set())
-        where = "title in "+json.dumps(sorted(constraints),ensure_ascii=False) if constraints else ""
-        if table==BOOKS and not spoiler:
-            where = (where+" and " if where else "")+'not (kind like "读完再看%")'
+        constraints = choices or (topics if table == PROFILE else set())
+        where = "title in " + json.dumps(sorted(constraints), ensure_ascii=False) if constraints else ""
+        if table == BOOKS and not spoiler:
+            where = (where + " and " if where else "") + 'not (kind like "读完再看%")'
         result = c.search(table, data=[vector], limit=32, filter=where,
-                          output_fields=["title","kind","text","source","terms"],
-                          search_params={"metric_type":"COSINE"})[0]
+                          output_fields=["title", "kind", "text", "source", "terms"],
+                          search_params={"metric_type": "COSINE"})[0]
         for h in result:
-            r = dict(h["entity"],id=h["id"])
-            sim = float(h["distance"])
-            rank = sim
-            if constraints:
-                rank += .18
-            if table==MUSIC and choices:
-                if r["kind"]=="曲目信息" and (author or not focus):
-                    rank += .50 if author else .09
-                if focus and "词眼" in r["kind"]:
-                    rank += .32
-            if table==BOOKS and "读者" in text and "读者" in r["kind"]:
-                rank += .35
-            if cross and table==PHIL:
-                rank += .22
-                if ("书" in text or "小说" in text or BOOK in text) and BOOK in r["text"]:
-                    rank += .16
-                if any(name in r["text"] for name in named):
-                    rank += .10
-            if oc:
-                pairs = {text[i:i+2] for i in range(len(text)-1)}
-                overlap = sum(p in r["text"] for p in pairs)
-                rank += min(.30,overlap*.07)
-            if table==OC and r["kind"]=="身份":
-                rank -= .08
-            pool.append(dict(id=h["id"],collection=table,entity=r,distance=sim,rank=rank,
-                             reason="名称匹配" if constraints else "语义检索",skip=True))
-    pool.sort(key=lambda h:h["rank"],reverse=True)
+            r = dict(h["entity"], id=h["id"])
+            pool.append(dict(id=h["id"], collection=table, entity=r, distance=float(h["distance"]),
+                             rank=float(h["distance"]) + (.18 if constraints else 0),
+                             reason="名称匹配" if constraints else "语义检索", skip=True))
+    pool.sort(key=lambda h: h["rank"], reverse=True)
     used = []
     for h in pool:
         t, r = h["collection"], h["entity"]
-        if h["reason"]!="名称匹配" and (h["rank"] if oc else h["distance"]) < (.46 if oc or cross else .55):
+        if h["reason"] != "名称匹配" and h["distance"] < (.46 if oc else .55):
             continue
-        if used and not named and not oc and (t,r["title"])!=used[0]:
+        if used and not named and not oc and (t, r["title"]) != used[0]:
             continue
-        if oc and used and h["rank"] < pool[0]["rank"]-.10:
+        if oc and used and h["rank"] < pool[0]["rank"] - .10:
             continue
-        if used.count((t,r["title"])) >= (2 if named else 1):
+        if used.count((t, r["title"])) >= (2 if named else 1):
             continue
         h["skip"] = False
-        used.append((t,r["title"]))
-        if len(used)==3:
+        used.append((t, r["title"]))
+        if len(used) == 3:
             break
     return [h for h in pool if not h["skip"]] + [h for h in pool if h["skip"]][:2]
 

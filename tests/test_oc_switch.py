@@ -89,9 +89,7 @@ class SwitchTests(unittest.TestCase):
             with self.subTest(role=role):
                 prompt = chat.build_prompt([], role)
                 self.assertIn("均为男性", prompt)
-                self.assertIn("不用‘她’", prompt)
-                for profile in chat.PROFILES.values():
-                    self.assertIn(profile["name"], prompt)
+                self.assertIn("错误性别指代应纠正", prompt)
         self.assertNotIn("均为男性", chat.build_prompt([]))
         self.assertIn("均为男性", chat.build_prompt(chat.character_hits("度漪是谁")))
 

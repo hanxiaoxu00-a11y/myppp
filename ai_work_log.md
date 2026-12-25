@@ -159,3 +159,43 @@
 1. 重读并分类两来源 1772 条微博。去重复、待审、排除项和已知 OC 后统计 1137 条候选。扫描花前一栗现存 1411 条的标记，复看 16 个已审互动及部分具名记录。扫描 works 52 份文本，结合 174 条摘要与重点原文核对来源。小红书只清点媒体，未识别图片或转写音视频。
 2. 新建 prompts/persona_v4_evidence.md 记录证据、偏差及取舍。prompts/persona_v4.md 写入具体互动与虚构练习。scripts/chat.py 切换阿蒲默认提示词，保留 v3，未改检索、OC、数据库和原始语料。同步根 README、试聊和 prompts 说明。
 3. tests/test_pu_dialogue.py 增加版本、边界与 OC 隔离验证。Python 3.10 -B -m unittest discover -s tests 离线 44 项通过，核对证据链接。未调用云端，未验证真实生成语气。回退可将 scripts/chat.py 阿蒲提示词文件名改回 persona_v3.md 并重启。
+
+## 2026-12-24 20:44 起 · 架构简化：默认每轮检索、删除意图关键词树、主模型换 deepseek-chat
+
+### 目标与授权
+
+1. 用户诊断确认项目存在"逐测试打补丁"问题：意图层用约 70 行关键词正则判断"要不要查资料/是不是在聊某人"，人设暗示"捡起昨天的话题"但系统并无历史数据，直接诱发编造。方案经用户确认三点：检索改默认每轮+阈值过滤、主模型换 deepseek-chat、长期记忆推迟。
+2. 改动前备份 19 个文件至 storage/refactor2-20261224-204357/before.zip，已校验完整性。恢复方式：停止服务后解包逐项覆盖。
+
+### 执行内容
+
+1. 删除 `backend/application/intent.py`（lookup_query、profile_matches、mentions_shisi 全部关键词树）与 `prompts/relationships.json`。原 SHISI 条件注入的逻辑由 persona_v4.md 的常驻段落覆盖（认识时有伴侣、感情近况留白、不代别人表态）。
+2. `backend/application/chat.py` 的 turn() 改为每轮检索：OC 别名命中仍走本地档案，否则阿蒲做一次向量化并查 Milvus，靠阈值 0.50/0.60 筛选，无命中不注入。
+3. `backend/works.py` 的 search() 删除作词/词眼/哲学/读者/OC 二元组重叠等 6 组关键词 rank 加分；保留题名约束、PROFILE 主题门控、剧透开关、阈值与每作品条数。
+4. `backend/domain/conversation.py` 的 dialogue_only() 只清理思考标签，删除旁白关键词黑名单（表演腔从人设和模型侧解决）。
+5. `backend/application/prompts.py` 删除 SHISI 拼装；性别块改用 GENDERS 生成"设定补充"。
+6. 人设修订：persona_v4.md 删除"把昨天没说完的事捡起来"及无依据的细节追问暗示，补"对话窗口外的记不清就直说"；conversation.md 重写为三段正面表述（聊天体、能确定/不能确定的边界）；tata.md 补"玩笑不编造成绩"。
+7. `config/models.yaml` default_model 改 deepseek（deepseek-chat，temperature 0.7，max_tokens 512），qwen 条目保留可回切。密钥未读取、未改动 .env。
+8. 测试同步：test_pu_dialogue、test_chat、test_profile_morse、test_tata、test_oc_switch、test_user_profile 更新断言，Milvus 用 StubSearch 替身。python -B -m unittest discover -s tests，64 项全部通过（改动前 57 项）。
+
+### 实测验证（付费调用，Milvus 在线，每轮 1 次 text-embedding-v4 调用）
+
+1. 历史失败案例回放：「烦啊」→"怎么了"；「一点都不像」→"哪不像了"——未再编造猫、读书、草稿或昨日事件。「人类的音乐才是最棒的」（塔塔）→ 保留本王口吻，未编造战绩。「蒲蒲」→"嗯,你说"、"蒲蒲蒲蒲"→"韩韩韩韩..."（mirror_calls 配置生效）。「你跟14怎么样」→"14？哪个14，我这儿突然没对上号"，不再注入关系设定。
+2. 陌生输入：「帮我写个Python爬虫」→ 顺着自己懂的方向接话并提醒反爬与边界，无 AI 助手腔；「我好像把朋友的耳机弄丢了」→"先别慌。什么时候发现不见的？最后有印象是在哪儿用过"。
+3. 知识检索链路：「萨特的杯子和有人自林中坠落有什么联系」命中作者谈创作_3、song_08_focus、song_08_wb 三条证据，回答有据且标注"这是我自己回看时的归纳"。
+4. Git Bash 调用 --ask 时 /tata 会被 MSYS 转成 Windows 路径，需 MSYS_NO_PATHCONV=1；PowerShell/直接运行不受影响。
+
+### 遗留项
+
+1. data/works/profile/cards.json 的 reply 字段仍是预写答案，作为 PROFILE 集合证据注入；建议后续改为事实性摘要并重建集合（涉及数据层与向量化，本轮未动）。
+2. switch_request 的自然语言切换语法保留未简化（属确定性命令语法，有测试覆盖）。
+3. character_hits 对歧义别名的语境守卫保留（防"铃兰花怎么养"误触，属名词歧义处理非对话补丁）。
+4. 长期记忆方案用户已确认推迟，待 1、2 项稳定后另行讨论。
+5. README.md 的工作流章节描述仍为旧行为，待用户确认本轮效果后统一更新。
+
+## 2026-12-24 21:10 起 · 叠喊称呼统一对称回喊
+
+1. 需求：整句叠喊「蒲蒲」「噗噗」「阿蒲」等任意称呼时，默认对称回喊，不再交给模型即兴发挥。单喊「蒲蒲」的固定回复「嗯,你说」保持不变。
+2. 改动：`backend/application/characters.py` 把「噗噗」注册为阿蒲别名；`backend/application/chat.py` 的 pu_call_reply 重写——整句去掉标点后若恰好是任一称呼（含配置的呼喊单位）重复两次以上，按声数回喊 昵称×声数+尾音，不再要求 mirror_calls 必须配置。
+3. 验证：64 项离线测试通过（test_user_profile 新增噗噗/阿蒲/蒲熠星叠喊用例）。实测：「蒲蒲蒲蒲蒲蒲蒲蒲蒲蒲」→韩×10...；「噗噗噗噗」→韩韩...；「阿蒲阿蒲阿蒲阿蒲阿蒲」→韩×5...；单独「噗噗」仍走模型，回复自然。全程本地判断，未调用模型。
+4. 说明：两字称呼按称呼次数计声（噗噗噗噗=两声→韩韩）；若希望按字数对称（韩韩韩韩），改动一行即可。

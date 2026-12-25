@@ -106,7 +106,7 @@ scripts.build_knowledge -> scripts.import_knowledge -> persona_knowledge + perso
 | [`scripts/chat.py`](scripts/chat.py) | 命令行 RAG 试聊 |
 | [`scripts/build_photo_index.py`](scripts/build_photo_index.py) | 扫描存档，建立图片/微博关联索引，重建选片数据库 |
 | [`scripts/clean_hua.py`](scripts/clean_hua.py)、[`scripts/hua_review.json`](scripts/hua_review.json) | “花前一栗”存档的一次性清理与审核清单，**不要随意 `--apply`** |
-| [`prompts/persona_v4.md`](prompts/persona_v4.md) | 当前第一人称试聊角色设定与边界 |
+| [`prompts/persona_v5.md`](prompts/persona_v5.md) | 阿蒲默认人设，版本由 [settings.yaml](config/settings.yaml) 的 `personas` 指定 |
 | [`infra/start-milvus.ps1`](infra/start-milvus.ps1)、[`infra/embedEtcd.yaml`](infra/embedEtcd.yaml) | 全新环境启动 Milvus 容器及嵌入式 etcd 配置 |
 | [`tests/`](tests/) | 单元测试，使用内存 SQLite 和 mock，不依赖真实外部服务 |
 | `data/weibo_data/` | 原始微博存档和图片；代码主要读取 `蒲熠星`、`啊噗的记忆盒子` 两个目录 |
@@ -292,7 +292,7 @@ python -B -m scripts.chat --no-rag
 ### 一条消息如何生成
 
 - 单独叫“蒲蒲”时使用约定的自动回复，整句连喊至少两声“蒲蒲”时按配置对称回喊。带称呼说其他事仍由模型接话。切换角色时的确认语和摩斯码转换在本地处理。
-- [阿蒲人设](prompts/persona_v4.md)包含从语料里总结的说话习惯、兴趣和专长。[共同提示词](prompts/conversation.md)说明如何处理专业请求、未知信息和记忆。角色根据自身经历判断能帮到哪一步。当前聊天没有实时查询工具。
+- [阿蒲人设](prompts/persona_v5.md)包含说话习惯、兴趣和专长。[共同提示词](prompts/conversation.md)补充聊天和记忆边界。更换人设版本只需修改 [settings.yaml](config/settings.yaml) 中 `personas` 下对应的文件名并重启聊天，详见[配置指南](config/README.md#切换人设版本)。
 - 每个角色在当前进程保留最近 24 轮对话。**聊天记录不落盘**。`/new` 或重启会清空历史。所有角色共用的称呼只需在本机 `config/user.local.yaml` 修改 `nickname`，重启生效，见[配置指南](config/README.md)。
 - 日常闲聊使用常驻人设，不做向量查询。需要资料时优先使用本地角色档案，其他资料问题先查作品等集合。未命中时可参考微博表达和匿名互动场景，单独标明它们只供学习语气。人物与作品事实另列。
 - 风格和互动阈值为 0.50。知识取前 4 条，阈值为 0.60。别名从最多 100 条候选中取首个字面命中，优先于知识，两者共取最多 2 篇，按微博 ID 去重。互动参考仅传匿名改写的场景描述，不传第三方转述原句。

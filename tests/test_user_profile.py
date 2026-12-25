@@ -15,14 +15,15 @@ class InitialProfileTests(unittest.TestCase):
     """昵称由本地配置提供，不能通过硬编码某一句对话来通过测试。"""
 
     def test_single_and_repeated_calls(self):
-        """单独一句称呼使用自动回复，完整连喊才按实际长度回应。"""
+        """单独一句称呼使用自动回复，叠喊任意称呼都按声数对称回喊。"""
         model = Mock(side_effect=AssertionError("单独点名不应调用模型"))
         history = []
         profile = {"nickname": "小禾", "mirror_calls": {PU: "蒲"}, "suffix": "..."}
         with patch.object(user_profile, "current", return_value=profile):
             for text, expected in [("蒲蒲", "嗯,你说"), ("蒲蒲！", "嗯,你说"),
                                    ("蒲蒲，蒲蒲～", "小禾" * 4 + "..."), ("蒲" * 10, "小禾" * 10 + "..."),
-                                   ("蒲蒲", "嗯,你说")]:
+                                   ("噗噗噗噗", "小禾小禾..."), ("阿蒲阿蒲阿蒲", "小禾小禾小禾..."),
+                                   ("蒲熠星蒲熠星", "小禾小禾..."), ("蒲蒲", "嗯,你说")]:
                 self.assertEqual(reply(history, text, [], PU, complete=model), expected)
                 self.assertEqual(history[-2:], [{"role": "user", "content": text},
                                                 {"role": "assistant", "content": expected}])
@@ -45,10 +46,10 @@ class InitialProfileTests(unittest.TestCase):
                 self.assertNotIn("小禾小禾", prompt)
 
     def test_initial_memory(self):
-        """初次连喊留在历史，后续各角色都知道昵称，重置只清理聊天记录。"""
+        """初次连喊留在历史，后续各角色都知道昵称。"""
         profile = {"nickname": "小禾", "mirror_calls": {PU: "蒲"}, "suffix": "..."}
         memory = Session()
-        search = Mock(side_effect=AssertionError("不应检索用户昵称"))
+        search = Mock(return_value=[])
         model = Mock(return_value="收到")
 
         def respond(*args):
@@ -56,11 +57,12 @@ class InitialProfileTests(unittest.TestCase):
             return reply(*args, complete=model)
 
         with patch.object(user_profile, "current", return_value=profile):
-            answer, hits = turn(memory, PU, "蒲" * 10, True, search, respond)
+            answer, hits = turn(memory, PU, "蒲" * 10, False, search, respond)
             self.assertEqual((answer, hits), ("小禾" * 10 + "...", []))
-            model.assert_not_called()
+            search.assert_not_called()
             turn(memory, PU, "蒲蒲蒲，知道我是谁吗？", True, search, respond)
             model.assert_called_once()
+            self.assertEqual(search.call_args.args[0], "蒲蒲蒲，知道我是谁吗？")
             self.assertIn("小禾", model.call_args.args[1][0]["content"])
             self.assertEqual(model.call_args.args[1][-2]["content"], answer)
             for role in ALIASES:
@@ -71,7 +73,6 @@ class InitialProfileTests(unittest.TestCase):
                 self.assertEqual(len(messages), 2)
                 self.assertIn("小禾", messages[0]["content"])
                 self.assertEqual(messages[-1]["content"], "我叫什么？")
-            search.assert_not_called()
 
     def test_nickname_only(self):
         """只改本机 YAML 的昵称字段，重载后每个角色都看到新称呼。"""

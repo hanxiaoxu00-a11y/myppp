@@ -11,18 +11,26 @@ from backend.config import ROOT, SETTINGS
 
 import json
 from functools import lru_cache
-from backend.config import ROOT, SETTINGS
+from pathlib import Path
 from backend.domain.catalog import TABLE, INTERACTIONS, KNOWLEDGE, MEMES, OC
 from backend.application.characters import PU, TATA, PROFILES, ALIASES, VOICES, GENDERS
-from backend.application.intent import SHISI, mentions_shisi
 from backend.application.retrieval import selected
 from backend.application import user_profile
 
 
 @lru_cache(maxsize=None)
 def persona_text(name):
-    """每个人设文件只读一次，修改后重启生效。"""
-    return (ROOT / "prompts" / name).read_text(encoding="utf8")
+    """只加载 prompts 目录内的 Markdown 文件，按文件名缓存，重启后刷新。"""
+    folder = (ROOT / "prompts").resolve()
+    if not isinstance(name, str) or Path(name).name != name or not name.endswith(".md"):
+        raise ValueError("settings.yaml 的 personas 请填写 prompts 目录下的 .md 文件名")
+    path = (folder / name).resolve()
+    if path.parent != folder or not path.is_file():
+        raise ValueError(f"请检查人设文件是否位于 prompts 目录中：{name}")
+    content = path.read_text(encoding="utf-8-sig")
+    if not content.strip():
+        raise ValueError(f"人设文件内容为空：{name}")
+    return content
 
 
 def address_context(role):
@@ -38,27 +46,25 @@ def address_context(role):
     return "\n你们熟悉的称呼：" + json.dumps(facts, ensure_ascii=False)
 
 
-def build_prompt(hits, role=PU, *, text=""):
-    """拼接角色规则和已采用的证据，区分虚构设定与本人经历。"""
-    if role in (PU, TATA):
-        persona = "tata.md" if role == TATA else "persona_v4.md"
-        prompt = persona_text(persona)
+def build_prompt(hits, role=PU):
+    """拼接角色人设和已采用的证据，区分虚构设定与本人经历。"""
+    personas = SETTINGS.get("personas")
+    if not isinstance(personas, dict) or not {PU, TATA} <= personas.keys() <= ALIASES.keys():
+        raise ValueError("settings.yaml 的 personas 必须包含阿蒲和塔塔，键使用已注册的角色名")
+    if role in personas:
+        prompt = persona_text(personas[role])
     else:
         profile = PROFILES[role]
         prompt = (f"你是《星际猎手》中的{profile['name']}。{profile['text']}称呼有{'、'.join(ALIASES[role])}。"
                   + VOICES[role]["voice"])
     prompt += address_context(role)
-    if role == PU and mentions_shisi(text):
-        prompt += "\n" + SHISI["context"]
     prompt += "\n交流偏好：" + "".join(SETTINGS["conversation"].values())
     if role != PU:
         hits = [h for h in hits if h.get("collection") == OC]
     if role != PU or any(h.get("collection") == OC for h in hits):
-        prompt += ("\n《星际猎手》角色性别设定："
-                   + GENDERS
-                   + "。提及男性角色时使用代词‘他’，不用‘她’。"
+        prompt += ("\n《星际猎手》设定补充：" + GENDERS + "。提及男性角色用‘他’，"
                    "不根据名字、种族或歌者等职业推测性别。历史对话中的错误性别指代应纠正，不要沿用。"
-                   "此设定仅适用于上述角色，不代表聊天用户或其他人物的性别。")
+                   "此设定仅适用于上述虚构角色，不代表聊天用户或其他人物。")
     if role != PU:
         prompt += "\n在《星际猎手》里，‘小说家’是写出你们的蒲熠星，以你自己的身份称呼他。"
     evidence = [dict(编号=h["id"],主题=h["entity"]["title"],类型=h["entity"]["kind"],

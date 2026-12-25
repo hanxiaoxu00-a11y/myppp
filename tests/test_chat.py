@@ -8,23 +8,20 @@ import unittest
 from unittest.mock import patch
 from scripts import chat
 from backend import style_store
+from backend.config import SETTINGS
 
 
 class ChatTest(unittest.TestCase):
     """聊天核心与向量校验。"""
     @patch.object(chat, "dashscope")
     def test_only_dialogue_in_history(self, api):
-        """验证只保留可见正文。"""
+        """验证只清除思考标签，保留可见正文和句中括号。"""
         cases = [
-            ("（小声）刚才没说清。\n（删掉重来）你说我呀？", "刚才没说清。\n你说我呀？"),
-            ("小声（音量小）\n```\n（小声）\n```", "小声（音量小）\n```\n（小声）\n```"),
-            ("呀～来啦！\n（手机屏幕亮着，我刚把耳机线绕好，顺手戳了戳对话框）\n你好", "呀～来啦！\n你好"),
-            ("啊？\n（停顿半秒，笑）\n我是阿蒲。\n（眨眨眼）\n你信吗？", "啊？\n我是阿蒲。\n你信吗？"),
+            ("<think>草稿\n草稿</think>明天（周五）见", "明天（周五）见"),
+            ("<THINK>想一想</think>嗯。", "嗯。"),
             ("我喜欢这部电影（动作片）。", "我喜欢这部电影（动作片）。"),
             ("（周五）见！", "（周五）见！"),
-            ("（我也想去）", "（我也想去）"),
-            ("(1) 书里有一章（沉默的代价）", "(1) 书里有一章（沉默的代价）"),
-            ("<think>草稿\n草稿</think>明天（周五）见", "明天（周五）见"),
+            ("早啊～（刚把咖啡杯从嘴边拿下来）", "早啊～（刚把咖啡杯从嘴边拿下来）"),
         ]
         for raw, expected in cases:
             api.return_value = {"choices":[{"message":{"content":raw}}]}
@@ -63,14 +60,22 @@ class ChatTest(unittest.TestCase):
             self.assertEqual(history[-1]["content"], raw)
         self.assertEqual(api.call_count, 2)
         self.assertEqual(api.call_args.kwargs["messages"][1:], history[:-1])
-        self.assertTrue(chat.lookup_query("蒲蒲早上好，三个瓜叫什么？", history))
-        self.assertEqual(chat.dialogue_only("早啊～（刚把咖啡杯从嘴边拿下来，还带着点热气）"), "早啊～")
+        self.assertEqual(chat.dialogue_only("<think>嗯</think>早啊～"), "早啊～")
 
-    def test_persona_without_retrieval(self):
-        """验证无检索时的人设。"""
-        prompt = chat.build_prompt([])
-        for term in ("始终保持友谊", "INFP", "瓜蛋、瓜裟、瓜鸹乐", "瓜皮"):
-            self.assertIn(term, prompt)
+    @patch.object(chat, "dashscope")
+    def test_persona_without_retrieval(self, api):
+        """关闭检索时，默认角色和切回阿蒲后的模型请求都带上配置中的完整人设。"""
+        api.return_value = {"choices": [{"message": {"content": "收到"}}]}
+        argv = ["chat", "--no-rag", "--ask", "你好", "/tata", "你好", "/pu", "接着聊"]
+        with patch("sys.argv", argv), patch("builtins.print"), patch.object(chat, "client") as db:
+            chat.main()
+        db.assert_not_called()
+        self.assertEqual(api.call_count, 3)
+        for call, role in zip(api.call_args_list, (chat.PU, chat.TATA, chat.PU)):
+            path = chat.ROOT / "prompts" / SETTINGS["personas"][role]
+            system = call.kwargs["messages"][0]
+            self.assertEqual(system["role"], "system")
+            self.assertTrue(system["content"].startswith(path.read_text(encoding="utf-8-sig")))
 
     @patch.object(chat, "embed")
     def test_four_collections(self, embed):

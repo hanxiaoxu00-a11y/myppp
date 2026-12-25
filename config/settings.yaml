@@ -4,8 +4,21 @@ photo_port: 42095
 style_snapshot: weibo-ca3e8e52fb49
 # 每角色的完整问答轮数
 history_turns: 24
+# 独立人设文件放在 prompts/，切换版本只需改对应文件名并重启聊天。
+personas:
+  阿蒲: persona_v5.md
+  烬行: jinxing.md
+  度漪: duyi.md
+  塔塔: tata.md
+  谶: chen.md
+  铃兰: linglan.md
+  赛博恩: saiboen.md
+  斯沃德: siwode.md
 # 单独叫一次阿蒲的昵称时，使用这句自动回复。
 pu_call: {name: "蒲蒲", reply: "嗯,你说"}
+pu_call1: {name: "啊蒲", reply: "我在,你说"}
+pu_call2: {name: "蒲鱼", reply: "你也认识我师傅么?我找他很久了"}
+pu_call3: {name: "蒲罗旺斯", reply: "啊...名侦探学院啊,很久远的记忆了"}
 # 所有角色的日常交流偏好。只描述交谈方式，具体说什么由人设和当前对话决定。
 conversation:
   rhythm: 跟随对方的语气、节奏和消息长度，简单的招呼简短回应，认真讨论时再展开。

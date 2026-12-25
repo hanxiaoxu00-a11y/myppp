@@ -20,7 +20,7 @@ GENDERS = "；".join("、".join(v["name"] for v in ROSTER.values() if v["gender"
                    + "均为" + gender for gender in dict.fromkeys(v["gender"] for v in ROSTER.values()))
 ALIASES = {role: tuple(dict.fromkeys([role, r["name"], r["role"], *r["aliases"],
                                       *EXTRA_NAMES.get(role, [])])) for role, r in PROFILES.items()}
-ALIASES[PU] = {PU, "蒲蒲", "蒲熠星"}
+ALIASES[PU] = {PU, "蒲蒲", "噗噗", "蒲熠星", "蒲熠", "蒲星", "小说家", "星星","狐狸精","蒲鱼","蒲罗旺斯"}
 BY_ALIAS = {alias.lower(): role for role, names in ALIASES.items() for alias in names}
 
 

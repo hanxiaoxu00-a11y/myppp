@@ -28,16 +28,27 @@ class TataTest(unittest.TestCase):
 
     def test_address_active_role(self):
         """点名当前角色只是在跟他说话，明确的切换命令仍然有效。"""
+        class StubSearch:
+            """替代 Milvus 检索：始终返回空结果。"""
+            def __init__(self, connect, retrieve):
+                """忽略连接工厂。"""
+                pass
+            def __call__(self, query, **options):
+                """任何查询都返回空候选。"""
+                return []
+            def close(self):
+                """无需释放资源。"""
+                pass
         turns = ["蒲蒲，早上好", "/tata", "塔塔", "鱼大王，你在吗", "/pu"]
         result = {"choices": [{"message": {"content": "模型回复"}}]}
         with patch("sys.argv", ["chat", "--ask", *turns]), patch("sys.stdout", new_callable=io.StringIO) as out, \
-                patch.object(chat, "dashscope", return_value=result) as api, patch.object(chat, "client") as db:
+                patch.object(chat, "LazySearch", StubSearch), \
+                patch.object(chat, "dashscope", return_value=result) as api:
             chat.main()
         self.assertEqual([c.kwargs["messages"][-1]["content"] for c in api.call_args_list],
                          [turns[0], turns[2], turns[3]])
         self.assertEqual(out.getvalue().count(chat.VOICES[chat.TATA]["hello"]), 1)
         self.assertTrue(out.getvalue().strip().endswith("阿蒲 > 嗯，我在。"))
-        db.assert_not_called()
 
     @patch.object(chat, "dashscope")
     def test_lore_context(self, api):
@@ -61,15 +72,25 @@ class TataTest(unittest.TestCase):
 
     def test_session(self):
         """验证切回后恢复上下文。"""
+        class StubSearch:
+            """替代 Milvus 检索：始终返回空结果。"""
+            def __init__(self, connect, retrieve):
+                """忽略连接工厂。"""
+                pass
+            def __call__(self, query, **options):
+                """任何查询都返回空候选。"""
+                return []
+            def close(self):
+                """无需释放资源。"""
+                pass
+
         argv = ["chat", "--ask", "你好", "我要和塔塔聊天，今天累了", "你好", "切回阿蒲",
                 "塔塔是谁", "/tata", "/rag", "接着说", "/new", "你好"]
         result = {"choices": [{"message": {"content": "收到"}}]}
         with patch("sys.argv", argv), patch("sys.stdout", new_callable=io.StringIO) as out, \
-                patch.object(chat, "client") as client, patch.object(chat, "embed") as embed, \
+                patch.object(chat, "LazySearch", StubSearch), \
                 patch.object(chat, "dashscope", return_value=result) as api:
             chat.main()
-        client.assert_not_called()
-        embed.assert_not_called()
         initial, first, second, pu, resumed, reset = [c.kwargs["messages"] for c in api.call_args_list]
         self.assertEqual(initial[-1]["content"], "你好")
         self.assertEqual([m["content"] for m in first[1:]], ["今天累了"])

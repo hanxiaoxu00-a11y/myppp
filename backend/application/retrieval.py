@@ -9,13 +9,13 @@ from backend.application.characters import character_hits, OC_IDS, OC_FILTER
 THRESHOLD = SETTINGS["threshold"]
 BACKGROUND_THRESHOLD = SETTINGS["background_threshold"]
 
-def retrieve(c: Search, text, include_works=False, cards=(), *, embed: Embed):
+def retrieve(c: Search, text, include_works=False, *, embed: Embed):
     """优先使用本地角色资料和作品证据，其次检索微博并按原帖去重。"""
     characters = character_hits(text)
     if characters:
         return characters
     vector = embed([text])
-    hits = works.search(c, text, vector[0], cards) if include_works else []
+    hits = works.search(c, text, vector[0]) if include_works else []
     if any(selected(h) for h in hits):
         # 命中作品时只提供当前问题的证据，避免微博风格样例抢占事实。
         return hits

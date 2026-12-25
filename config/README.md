@@ -10,8 +10,25 @@ roles:
 
 模型工厂先查角色再取 default_model。get_model("qwen") 直接绑定别名。未启用的供应商无需密钥，本地 Ollama 使用回环地址。params 原样交给兼容接口，按模型能力填写。失败时不会切换到另一家。切换向量空间需先另行迁移旧库。
 
-增加角色时同步维护 characters.yaml、data/works/oc/characters.jsonl 的身份与故事，以及 prompts/oc_voices.json 的 hello 和 voice。使用小写英文字母命令，避免重复名字。
+增加 OC 时在 `characters.yaml` 注册命令和名字，在 `data/works/oc/characters.jsonl` 维护身份与故事，在 `prompts/oc_voices.json` 设置切换确认语 `hello`。将独立人设文件登记到下方的 `personas`。
 
+## 切换人设版本
+
+把新文件放进 [prompts/](../prompts/README.md)，在 [settings.yaml](settings.yaml) 的 `personas` 下改对应角色的文件名，重启聊天即可。只填文件名，保留 `.md` 后缀。无需修改 Python、模型配置或 Milvus。
+
+```yaml
+personas:
+  阿蒲: persona_v5.md
+  烬行: jinxing.md
+  度漪: duyi.md
+  塔塔: tata.md
+  谶: chen.md
+  铃兰: linglan.md
+  赛博恩: saiboen.md
+  斯沃德: siwode.md
+```
+
+八个角色各用一份独立人设。键使用角色会话名，和 `models.yaml` 中的 `roles` 一致。更换某个角色的文件名不会改变共享的 `conversation.md`、个人称呼或角色模型。
 
 ## 让角色从一开始就认识你
 

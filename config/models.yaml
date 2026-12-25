@@ -1,6 +1,6 @@
 # 缩进两个空格。模型别名用作索引，密钥只填在 .env。
-default_model: qwen
-# 例如把下一行改为 roles: {塔塔: deepseek}，其他角色仍用默认模型。
+default_model: deepseek
+# 例如把下一行改为 roles: {塔塔: qwen}，其他角色仍用默认模型。
 roles: {}
 providers:
   dashscope: {url: https://dashscope.aliyuncs.com/compatible-mode/v1, key: DASHSCOPE_API_KEY}
@@ -14,7 +14,10 @@ models:
     provider: dashscope
     model: qwen-plus
     params: {temperature: 0.65, max_tokens: 384, enable_thinking: false}
-  deepseek: {provider: deepseek, model: null, params: {max_tokens: 384}}
+  deepseek:
+    provider: deepseek
+    model: deepseek-chat
+    params: {temperature: 0.7, max_tokens: 512}
   doubao: {provider: doubao, model: null, params: {max_tokens: 384}}
   openai: {provider: openai, model: null, params: {max_completion_tokens: 384}}
   ollama: {provider: ollama, model: null, params: {max_tokens: 384}}
