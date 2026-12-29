@@ -25,3 +25,7 @@ venv/
 /datasets/hua_profile/
 # 个人称呼只保存在本机；仓库仅提供空白模板。
 /config/user.local.yaml
+
+# 仅跟踪本批复审后的视频人格切片
+/datasets/video-persona-58ea8ab58584/*
+!/datasets/video-persona-58ea8ab58584/persona.jsonl
