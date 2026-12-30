@@ -1,4 +1,4 @@
-# 数据默认拒绝，用白名单覆盖未知格式、大小写混合和无扩展名媒体
+# 语料只保存在本地/私有仓，永不上传公开仓
 /data/
 /datasets/
 
@@ -19,12 +19,5 @@ venv/
 *.db*
 /storage/*
 !/storage/README.md
-/datasets/hua_profile/
 # 个人称呼只保存在本机；仓库仅提供空白模板。
 /config/user.local.yaml
-
-# 仅跟踪本批复审后的视频人格切片
-/datasets/video-persona-58ea8ab58584/*
-!/datasets/video-persona-58ea8ab58584/persona.jsonl
-/data/
-/datasets/
