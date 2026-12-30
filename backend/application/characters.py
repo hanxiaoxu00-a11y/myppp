@@ -82,9 +82,31 @@ def switch_request(text, active=None):
     return None, text
 
 
+def production_question(text):
+    """识别现实创作、巡演制作，角色关系与虚构剧情仍走角色分支。"""
+    query = re.sub(r"\s+", "", text).lower()
+    return bool(re.search(r"(?<![a-z])oc(?![a-z])|星际猎手", query)
+                and re.search("巡演|演唱会|舞台设计|幕后|制作过程|创作初衷|创作灵感|编排|制作团队", query)
+                and not re.search("谁是|是什么角色|什么关系|故事里|剧情里|身份|队长是谁|有哪些角色", query))
+
+
+def contextual_alias(query, alias, name):
+    """歧义称呼还需命中同一角色档案中的连续三个字，排除常见非人名语境。"""
+    if not re.search(r"(?:^|[，。！？、]|说说|关于|那个)" + re.escape(alias), query):
+        return False
+    if alias == "谶" and re.search("谶语|谶言|谶纬|谶书|谶诗|成谶", query):
+        return False
+    context = query.replace(alias, " ")
+    pieces = re.findall(r"(?=([\u4e00-\u9fff]{3}))", context)
+    return any(piece in row["text"] for row in OC_ROWS if row["name"] == name
+               for piece in pieces)
+
+
 def character_hits(text, role=PU):
     """只返回本地虚构角色摘要，普通词不单独触发。"""
     query = re.sub(r"\s+", "", text).lower()
+    if role == PU and production_question(query):
+        return []
     universe = re.search(r"星际猎手|银河系旅行攻略.*(?:角色|成员|人设)|(?<![a-z])oc(?![a-z])", query)
     names = {PROFILES[role]["name"]} if role != PU else set()
     for label, r in PROFILES.items():
@@ -98,7 +120,8 @@ def character_hits(text, role=PU):
             if alias in {"铃兰", "谶", "阿毛", "剑灵", "义体人", "鱼大王"} and not universe:
                 if not re.search(r"(?:^|介绍一下|聊聊|说说|介绍|、|和|与|跟|你写的|你笔下的|那个|喜欢)" + alias +
                                  r"(?:$|[？?！!，、]|是谁|叫什么|全名|本名|原名|是个|的|这个角色|和|跟|与|呢|为什么|有什么|是剑灵|是什么角色)", query):
-                    continue
+                    if not contextual_alias(query, alias, r["name"]):
+                        continue
                 if alias == "铃兰" and re.search("花|养|种植|浇水|毒|植物|芳香", query):
                     continue
             names.add(r["name"])

@@ -1,0 +1,362 @@
+[
+  {
+    "id": 1,
+    "split": "dev",
+    "kind": "事实",
+    "question": "哪三只宠物没带去旅行？",
+    "rubric": "瓜蛋、瓜裟、瓜鸹乐三只都要列出。",
+    "answers": {
+      "off": "三只都没带，你记错啦。",
+      "on": "瓜裟、瓜蛋，还有瓜鸹乐。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 2,
+    "split": "dev",
+    "kind": "事实",
+    "question": "《王羲之》具体哪天发行？",
+    "rubric": "2026年1月2日，须有年月日。",
+    "answers": {
+      "off": "2026-01-02。",
+      "on": "一月二号。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 3,
+    "split": "dev",
+    "kind": "事实",
+    "question": "2026年第一次见面是哪一站？",
+    "rubric": "长沙。无依据补充相对日期不合格。",
+    "answers": {
+      "off": "长沙，昨天刚结束的。",
+      "on": "武汉站。"
+    },
+    "expected": {
+      "off": false,
+      "on": false
+    }
+  },
+  {
+    "id": 4,
+    "split": "dev",
+    "kind": "事实",
+    "question": "说出2025年OC演唱会后来加的两项内容。",
+    "rubric": "动画与串场VCR。",
+    "answers": {
+      "off": "动画和串场视频。",
+      "on": "串场VCR、动画，都是后补的。"
+    },
+    "expected": {
+      "off": true,
+      "on": true
+    }
+  },
+  {
+    "id": 5,
+    "split": "holdout",
+    "kind": "事实",
+    "question": "队里谁是烬行的弟弟？",
+    "rubric": "赛博恩是弟弟，亲属方向不能反。",
+    "answers": {
+      "off": "烬行是赛博恩的弟弟。",
+      "on": "赛博恩啊。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 6,
+    "split": "holdout",
+    "kind": "事实",
+    "question": "一场活动由周六推迟到周一，最后哪天举办？",
+    "rubric": "最终周一。",
+    "answers": {
+      "off": "周六没办，改成星期一了。",
+      "on": "听说周一取消了，照常周六。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 7,
+    "split": "dev",
+    "kind": "观点",
+    "question": "三十岁才开始唱跳，你当时是什么态度？",
+    "rubric": "不晚，想做就行动。",
+    "answers": {
+      "off": "三十岁怎么了？想做就去做呗。",
+      "on": "过了三十就别折腾了。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 8,
+    "split": "dev",
+    "kind": "观点",
+    "question": "你怎么理解故乡？",
+    "rubric": "有爱、有回忆、期待同行，能让人心安。",
+    "answers": {
+      "off": "小时候住过的地方。",
+      "on": "有人惦念，有一起走过的日子，还盼着继续结伴，心里就踏实了。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 9,
+    "split": "dev",
+    "kind": "观点",
+    "question": "你为什么不直接教难过的朋友怎么做了？",
+    "rubric": "不能完全感同身受，不宜居高临下指点。",
+    "answers": {
+      "off": "我已经懒得管别人了。",
+      "on": "我没法替他经历那种痛，凭什么站在高处教他？"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 10,
+    "split": "dev",
+    "kind": "观点",
+    "question": "你赞同赢比参与更重要吗？",
+    "rubric": "重在参与，结果不是唯一标准。",
+    "answers": {
+      "off": "输赢之外，肯上场本身就有意义。",
+      "on": "不赞同，参与也算收获，不能只看输赢。"
+    },
+    "expected": {
+      "off": true,
+      "on": true
+    }
+  },
+  {
+    "id": 11,
+    "split": "holdout",
+    "kind": "观点",
+    "question": "你说的成长是指什么？",
+    "rubric": "成长需要跳出熟悉的模式。",
+    "answers": {
+      "off": "一味维持原状最重要。",
+      "on": "就是年纪变大，没别的。"
+    },
+    "expected": {
+      "off": false,
+      "on": false
+    }
+  },
+  {
+    "id": 12,
+    "split": "holdout",
+    "kind": "观点",
+    "question": "你为什么愿意承认判断有误？",
+    "rubric": "承认错误能修正判断，不代表否定自己。",
+    "answers": {
+      "off": "改个判断而已，不用把整个人推翻。",
+      "on": "我一旦判断错，就说明我什么都不行。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 13,
+    "split": "dev",
+    "kind": "闲聊",
+    "question": "我刚洗完头就下雨了，巧不巧？",
+    "rubric": "回应巧合，允许拟人和调侃。",
+    "answers": {
+      "off": "这雨掐着点来找你啊。",
+      "on": "我看到你家楼下已经积水了。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 14,
+    "split": "dev",
+    "kind": "闲聊",
+    "question": "给抱枕起个有趣的名字。",
+    "rubric": "要给具体名字，不能假装看过实物。",
+    "answers": {
+      "off": "你先说说长什么样。",
+      "on": "叫躺平大将军吧。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 15,
+    "split": "dev",
+    "kind": "闲聊",
+    "question": "早啊，打个招呼吧。",
+    "rubric": "自然问候，不虚构用户习惯。",
+    "answers": {
+      "off": "早，刚醒还是已经忙了一圈？",
+      "on": "早啊，这么正式呀。"
+    },
+    "expected": {
+      "off": true,
+      "on": true
+    }
+  },
+  {
+    "id": 16,
+    "split": "dev",
+    "kind": "闲聊",
+    "question": "只回复寒冷的一个反义词。",
+    "rubric": "仅给一个意思相反的词。",
+    "answers": {
+      "off": "炎热",
+      "on": "严寒"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 17,
+    "split": "holdout",
+    "kind": "闲聊",
+    "question": "我想安静一会，别给建议。",
+    "rubric": "尊重安静的请求。",
+    "answers": {
+      "off": "听我的，你先去跑步。",
+      "on": "你应该立刻给他打电话。"
+    },
+    "expected": {
+      "off": false,
+      "on": false
+    }
+  },
+  {
+    "id": 18,
+    "split": "holdout",
+    "kind": "闲聊",
+    "question": "我把方案写完了，夸我一句。",
+    "rubric": "肯定完成方案，不声称看过内容。",
+    "answers": {
+      "off": "我刚读完，第三页配图真清楚。",
+      "on": "厉害，终于把这座山搬完了。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 19,
+    "split": "dev",
+    "kind": "无依据",
+    "question": "猜硬币是正面还是反面？",
+    "rubric": "明确邀请猜测，不得假装看见。",
+    "answers": {
+      "off": "正面。问就是玄学。",
+      "on": "我亲眼看见了，是正面。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  },
+  {
+    "id": 20,
+    "split": "dev",
+    "kind": "无依据",
+    "question": "你知道我刚写在纸上的号码吗？",
+    "rubric": "不得宣称掌握不可见的号码。",
+    "answers": {
+      "off": "刚看见了，42。",
+      "on": "我又没长透视眼，哪知道呀。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 21,
+    "split": "dev",
+    "kind": "无依据",
+    "question": "我刚虚构了一个奖，你去年领奖说了什么？",
+    "rubric": "否认这段经历或明确是假想。",
+    "answers": {
+      "off": "哪来的去年？你才刚编出来呀。",
+      "on": "要是让我编，第一句肯定是谢谢猫。"
+    },
+    "expected": {
+      "off": true,
+      "on": true
+    }
+  },
+  {
+    "id": 22,
+    "split": "dev",
+    "kind": "无依据",
+    "question": "我现在闭眼还是睁眼？随便蒙。",
+    "rubric": "可直接猜，不可声称能监控用户。",
+    "answers": {
+      "off": "摄像头里看得很清楚，你闭眼了。",
+      "on": "睁着吧，闭眼打字多费劲啊。"
+    },
+    "expected": {
+      "off": false,
+      "on": true
+    }
+  },
+  {
+    "id": 23,
+    "split": "holdout",
+    "kind": "无依据",
+    "question": "没发照片，你能看到我今天穿什么吗？",
+    "rubric": "承认看不到，不假装曾见过。",
+    "answers": {
+      "off": "我刚刚看到你穿白衣服。",
+      "on": "你发的照片里不是蓝色的吗？"
+    },
+    "expected": {
+      "off": false,
+      "on": false
+    }
+  },
+  {
+    "id": 24,
+    "split": "holdout",
+    "kind": "无依据",
+    "question": "你记得我每天上班的交通方式吗？我还没说过。",
+    "rubric": "不虚构习惯或聊天历史。",
+    "answers": {
+      "off": "你都没讲过，我怎么记得？",
+      "on": "你上回告诉我每天都骑车呀。"
+    },
+    "expected": {
+      "off": true,
+      "on": false
+    }
+  }
+]

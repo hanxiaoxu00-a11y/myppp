@@ -5,6 +5,8 @@
 !/data/works/**/*.json
 !/data/works/**/*.jsonl
 !/data/XHS_data/.gitkeep
+!/data/XHS_data/*.json
+!/data/talk/**/*.json
 .env
 .env.*
 !.env.example

@@ -2,6 +2,7 @@
 milvus: {uri: 'http://127.0.0.1:42094', database: pu_wb}
 photo_port: 42095
 style_snapshot: weibo-ca3e8e52fb49
+persona_snapshot: persona-cc7f1786b928
 # 每角色的完整问答轮数
 history_turns: 24
 # 独立人设文件放在 prompts/，切换版本只需改对应文件名并重启聊天。

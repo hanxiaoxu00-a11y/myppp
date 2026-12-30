@@ -33,3 +33,7 @@ python -B -m unittest discover -s tests -v
 - 目前 `test_chat.py`、`test_oc*.py`、`test_tata.py`、`test_profile_morse.py`、`test_pu_dialogue.py` 都会导入 `scripts.chat`，它会在导入时加载角色与卡片数据；修改这些数据可能导致测试失败，这是有意的提示。
 - 不要为了测试在真实 `storage/myppp.db` 或 Milvus 上写入；沿用现有的 mock、`patch.object` 与内存 SQLite 做法。
 - 新增功能时在对应测试文件补用例；测试文件的模块文档字符串写清覆盖范围。
+
+## 视频字幕回归
+
+在项目根目录运行 `python -B -m unittest discover -s tests -p test_video_persona.py -v`。5 项测试依赖本地 93 份原稿和复审决策，覆盖清单、回拼、分流、复审用途及异常拒绝。未覆盖真实检索效果。

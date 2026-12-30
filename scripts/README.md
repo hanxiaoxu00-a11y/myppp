@@ -12,31 +12,33 @@ data/weibo_data/{蒲熠星,啊噗的记忆盒子} 的日存档 + 图片
   -> scripts/build_photo_index.py -> storage/myppp.db
   -> backend/photo_api.py（独立启动）-> frontend/photo_review.html
 
-【风格试聊】
-data/weibo_data/... 的日存档
-  -> scripts/build_dataset.py -> datasets/weibo-<hash>/core.jsonl 等
-  -> scripts/import_style.py -> Milvus pu_wb.persona_style
+【人格模拟】
+微博日存档 + 小红书笔记 + persona_decisions.json
+  -> scripts/build_persona.py -> datasets/persona-<hash>/
+  -> 核对 config/settings.yaml 中的 persona_snapshot
+  -> scripts/import_knowledge.py --check 核对六个集合
+  -> persona_style、persona_knowledge、persona_memes 用于日常对话
+  -> social_fiction 仅针对《星际猎手》剧情，区分常规资料和 IF
+  -> social_promotion、social_unverified 不参与日常检索
 
 datasets/hua_profile/samples.jsonl + import_hua.py 里的匿名场景
   -> scripts/import_hua.py -> Milvus pu_wb.dialogue_examples
-
-data/weibo_data/... 的日存档
-  -> scripts/build_knowledge.py -> datasets/knowledge-<hash>/chunks.jsonl 等
-  -> scripts/import_knowledge.py -> Milvus pu_wb.persona_knowledge、persona_memes
-
-以上四个 Milvus 集合 -> scripts/chat.py -> 百炼 qwen-plus
 ```
+
+默认校验不调用向量服务。`--embed` 允许付费补录缺项，遇到版本或内容冲突时停止，不自动迁移或覆盖。旧的 build_knowledge 和 build_xhs 仅供历史版本使用。
 
 ## 文件说明
 
 | 文件 | 用途 | 读什么 | 写什么 / 发什么 | 运行方式 |
 | --- | --- | --- | --- | --- |
 | [`build_photo_index.py`](build_photo_index.py) | 扫描存档与图片，按内容去重建选片索引 | 两个微博账号的日存档、图片 | 写 `storage/myppp.db` 的 files/links，保留已有 photos 状态 | `python -B -m scripts.build_photo_index` |
+| [build_persona.py](build_persona.py) | 重放正文审核 | 微博与小红书笔记 | 写入 persona 快照 | `python -B -m scripts.build_persona` |
+| [build_video_persona.py](build_video_persona.py) | 重放视频复审与切片 | 93 份字幕及 video_persona_decisions.json | 仅生成 video-persona 快照 | `python -B -m scripts.build_video_persona` |
 | [`build_dataset.py`](build_dataset.py) | 解析存档、按规则分类，构建风格候选集 | 两个微博账号的日存档 | 写 `datasets/weibo-<hash>/`（五组 JSONL + 两份报告） | `python -B -m scripts.build_dataset` |
-| [`import_style.py`](import_style.py) | 把核心风格语料向量化写入 `persona_style` | 配置指定的快照 `datasets/weibo-ca3e8e52fb49/core.jsonl` | 调百炼 Embedding，写 Milvus；回读主键和正文 | `python -B -m scripts.import_style` |
+| `import_style.py` | 只核对或补录风格子集 | persona_snapshot | 默认只读 | `python -B -m scripts.import_style [--check 或 --embed]` |
 | [`import_hua.py`](import_hua.py) | 把人工改写的 16 条匿名互动场景写入 `dialogue_examples` | `datasets/hua_profile/samples.jsonl` + 本文件 `SCENES` | 只对缺失场景调百炼 Embedding，写 Milvus；回读并自检索 | `python -B -m scripts.import_hua` |
 | [`build_knowledge.py`](build_knowledge.py) | 逐帖审核、切成不超过 420 字的片段 | 两个微博账号的日存档 | 写 `datasets/knowledge-<hash>/` 的 audit/chunks/stats | `python -B -m scripts.build_knowledge` |
-| [`import_knowledge.py`](import_knowledge.py) | 按正文复用切片后核对快照，再按主键增量写入知识集合与别名集合 | 原始存档（经 build_knowledge）、`persona_style` 已有向量 | 写 Milvus；只有加 `--embed` 才对缺失正文调百炼 | `python -B -m scripts.import_knowledge [--embed]` |
+| `import_knowledge.py` | 核对六个社交资料集合 | persona_snapshot | 仅 --embed 允许补录 | `python -B -m scripts.import_knowledge [--check 或 --embed]` |
 | [`chat.py`](chat.py) | 命令行 RAG 试聊：人设 + 检索 + 通义千问 | `prompts/`、`data/works/oc/`、`data/works/profile/cards.json`、Milvus、`.env` | 调百炼对话/Embedding；聊天记录只在内存 | `python -B -m scripts.chat [--ask 消息...] [--no-rag]` |
 | [`clean_hua.py`](clean_hua.py) | “花前一栗”存档的历史一次性清洗，默认只预览 | `data/weibo_data/花前一栗/`、[`hua_review.json`](hua_review.json) | 加 `--apply` 才写审计/备份、改源 Markdown、移图片到回收站 | `python -B scripts/clean_hua.py [--apply]` |
 | [`hua_review.json`](hua_review.json) | 清洗审核清单：逐条动作、样本句子范围、源档案摘要 `stamp` | — | 只被 `clean_hua.py` 读取 | 不要手改 |
@@ -54,11 +56,11 @@ data/weibo_data/... 的日存档
 ## 运行前提与注意
 
 - 单元测试只覆盖到函数级，不替代真实联调：`python -B -m unittest discover -s tests -v`。
-- 外部调用包括 import_style.py、import_hua.py、import_knowledge.py --embed、import_works.py --embed、check_works.py --live 及 chat.py 的向量和聊天请求。
+- 外部调用包括 import_style.py --embed、import_hua.py、import_knowledge.py --embed、import_works.py --embed、check_works.py --live 及 chat.py 的向量和聊天请求。
 - 需要 Milvus 的：四个 `import_*.py` 和 `chat.py`（其容器由 [`infra/`](../infra/README.md) 启动）。
 - 按实际启用的供应商在 .env 设置密钥。现有向量库使用百炼。
 - **危险操作**：`clean_hua.py --apply` 会改源存档且不可重复；`build_dataset.py` / `build_knowledge.py` 遇到同版本内容被改动会拒绝覆盖，不要手改生成目录。
-- 风格快照目录由 config/settings.yaml 的 style_snapshot 指定。
+- 正文导入读取 config/settings.yaml 的 persona_snapshot。视频复审快照独立核验，已批准的记录纳入同一严格同步清单。
 
 ## 作品检索
 

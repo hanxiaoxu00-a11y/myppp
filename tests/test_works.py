@@ -28,12 +28,13 @@ class WorksTests(unittest.TestCase):
     def test_ranking(self):
         """验证采纳和排序。"""
         db = Mock()
-        db.search.return_value = [[dict(id="s",distance=.43,entity=dict(
-            title="宇宙情歌",text="词曲测试证据",kind="曲目信息",source="song"))]]
+        db.search.side_effect = [[[dict(id="s",distance=.43,entity=dict(
+            title="宇宙情歌",text="词曲测试证据",kind="曲目信息",source="song"))]], [[]]]
         with patch.object(chat,"embed", return_value=[[.1]]) as embedding:
             hits = chat.retrieve(db,"宇宙情歌由谁作词？",include_works=True)
             embedding.assert_called_once()
-        self.assertEqual(db.search.call_count,1)
+        self.assertEqual(db.search.call_count,2)
+        self.assertEqual(db.search.call_args.args[0], chat.KNOWLEDGE)
         self.assertIn("词曲测试证据",chat.build_prompt(hits))
         hits[0]["skip"]=True
         self.assertNotIn("词曲测试证据",chat.build_prompt(hits))

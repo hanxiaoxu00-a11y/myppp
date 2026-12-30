@@ -1,5 +1,5 @@
 """组装延迟连接的检索入口。调用方负责在会话结束时释放资源。"""
-from backend.domain.catalog import TABLE, INTERACTIONS, KNOWLEDGE, MEMES, TABLES
+from backend.domain.catalog import TABLE, INTERACTIONS, KNOWLEDGE, MEMES, TABLES, FICTION
 
 
 class LazySearch:
@@ -13,7 +13,7 @@ class LazySearch:
         """首次查询加载所需集合，复用连接处理后续请求。"""
         if self.db is None:
             self.db = self.connect()
-            for table in (TABLE, INTERACTIONS, KNOWLEDGE, MEMES, *TABLES):
+            for table in (TABLE, INTERACTIONS, KNOWLEDGE, MEMES, *TABLES, FICTION):
                 self.db.load_collection(table)
         return self.retrieve(self.db, query, **options)
 

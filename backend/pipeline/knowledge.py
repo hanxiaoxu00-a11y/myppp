@@ -2,7 +2,7 @@
 
 输入：data/weibo_data/{蒲熠星,啊噗的记忆盒子} 的原始日存档（只读，不修改原始文件）。
 输出：datasets/knowledge-<内容哈希>/ 下的 audit.jsonl（逐帖审核决策）、chunks.jsonl（切片正文）、stats.json。
-入口：python -B -m scripts.build_knowledge；scripts/import_knowledge.py 导入前也会调用 build()。
+旧版入口为 python -B -m scripts.build_knowledge，新版导入读取独立的人格资料快照。
 规则：长帖优先按段落和句界切分，每片不超过 420 字；含隐私、链接或归属不清的内容被拦下。
 """
 import json
