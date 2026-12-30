@@ -301,3 +301,25 @@ python -B -m unittest discover -s tests -p "test_chat*.py"
 python -B -m unittest discover -s tests -p "test_long_term_memory.py"
 python -B -m unittest discover -s tests -p "test_memory_extraction.py"
 ```
+
+## 2026-12-30 人格校准支持逐项原因与改写
+
+校准脚本支持统一原因、多项分别标注和可选改写。新增 attempt_annotations 表，按作答 ID 与原始选项下标关联，随答案同一事务提交。保留旧备注及盲测规则。未改人格提示词、未访问真实数据库或调用付费 API。
+
+临时库与模拟模型验证校准 17 项、聊天 9 项通过。覆盖打乱顺序、全排、多原因、只改写、拒绝未排除项、旧库补表和历史回看。下次用户运行校准脚本时才会在真实库补建新表。
+
+## 2026-12-30 Persona V6 私聊表达
+
+从工作区现有 V5 新建 prompts/persona_v6.md，切换 config/settings.yaml 中阿蒲的文件名。保留原有身份、事实和能力边界，调整分享欲、玩笑延续、追问时机和文字语气。未把用户示范写成固定回答。共同提示词、其他角色、数据库、检索逻辑均未改动。校准出题沿用当前阿蒲人设。
+
+模拟用户资料和模型，test_pu_dialogue.py 与 test_chat.py 共 17 项通过。核对 V5 文件哈希未变，内存切换 V6 → V5 → V6 成功。未使用在线模型，真实说话效果待试聊。回退时将阿蒲配置改回 persona_v5.md 并重启。
+
+## 2026-12-30 Persona V6.1 私聊语感试验
+
+新建 prompts/persona_v6_1.md，仅在 V6 的“此刻”前加入语感引导及三段虚构对话。阿蒲聊天和人格校准出题共用新版配置。保留 V6 原文件，回退时将 config/settings.yaml 的阿蒲项改为 persona_v6.md 并重启。
+
+test_pu_dialogue.py 和 test_chat.py 共 17 项离线通过。核对 V6 哈希未变、内存切换 V6.1 → V6 → V6.1、其他角色不含示范。未改检索或数据库，未请求真实模型。语感改善与示范复读情况待试聊。
+
+## 2026-12-30 Persona V6.2 精简试用
+
+阿蒲切至 persona_v6_2.md。人设正文按统一换行统计由 4953 字符缩至 3377，减少 31.8%。去掉三段示范与幽默技巧说明，调整身份开头。共同提示词、检索和数据库未改。离线聊天相关测试 17 项通过，核对 V6.1 哈希与双向切换。回退时在 config/settings.yaml 将阿蒲设为 persona_v6_1.md 后重启。未做在线对比。

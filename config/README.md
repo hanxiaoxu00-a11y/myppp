@@ -14,11 +14,13 @@ roles:
 
 ## 切换人设版本
 
+阿蒲当前试用 Persona V6.2。回退时把 `阿蒲: persona_v6_2.md` 改成 `阿蒲: persona_v6_1.md`，重启聊天。人格校准出题也读取这一配置。
+
 把新文件放进 [prompts/](../prompts/README.md)，在 [settings.yaml](settings.yaml) 的 `personas` 下改对应角色的文件名，重启聊天即可。只填文件名，保留 `.md` 后缀。无需修改 Python、模型配置或 Milvus。
 
 ```yaml
 personas:
-  阿蒲: persona_v5.md
+  阿蒲: persona_v6_2.md
   烬行: jinxing.md
   度漪: duyi.md
   塔塔: tata.md

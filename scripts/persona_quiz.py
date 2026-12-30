@@ -3,10 +3,26 @@ import argparse
 import json
 import random
 import sqlite3
-from backend.application.persona_quiz import TOPICS, draft, parse_choice
+from backend.application.persona_quiz import REASONS, TOPICS, draft, parse_choice, parse_reasons
 from backend.config import ROOT
-from backend.infrastructure.ai import complete
+from backend.infrastructure import ai
 from backend.infrastructure.persona_feedback import feedback_db, record, save_question
+
+
+def quiz_request(endpoint, **params):
+    """只给出题请求扩大输出空间，日常聊天仍使用原配置。"""
+    limit = "max_completion_tokens" if "max_completion_tokens" in params else "max_tokens"
+    params[limit] = max(params.get(limit) or 0, 4096)
+    response = ai.request(endpoint, **params)
+    if isinstance(response, dict) and response.get("choices"):
+        choice = response["choices"][0]
+        if choice.get("finish_reason") == "length":
+            print("模型输出达到长度上限，将尝试保留已完成的题目。")
+    return response
+
+
+def complete(role, messages):
+    return ai.complete(role, messages, transport=quiz_request)
 
 
 def show(db, q):
@@ -24,6 +40,15 @@ def show(db, q):
         ids = [str(i+1) for i in json.loads(row["rejected"])]
         label = {"skip": "跳过", "none": "全部可接受", "reject": "排除 " + "、".join(ids)}
         print(row["stamp"], label[row["status"]], row["note"])
+        for i, reasons, rewrite in db.execute(
+                "SELECT option_index,reasons,rewrite FROM attempt_annotations "
+                "WHERE attempt_id=? ORDER BY option_index", (row["id"],)):
+            labels = "、".join(REASONS.get(code, code) for code in json.loads(reasons))
+            print(f"  {i+1}. {options[i]}")
+            if labels:
+                print("     原因：", labels)
+            if rewrite:
+                print("     改写：", rewrite)
         for i, states in enumerate(trail, 1):
             if row["status"] == "reject":
                 states.append("排除" if str(i) in ids else "未排除")
@@ -31,6 +56,31 @@ def show(db, q):
                 states.append("跳过" if row["status"] == "skip" else "可接受")
     for i, (text, states) in enumerate(zip(options, trail), 1):
         print(f"  {i}. {text}  [{' → '.join(states) or '未作答'}]")
+
+
+def annotate(order, rejected, options):
+    targets = {letter: i for letter, i in zip("ABCDE", order) if i in rejected}
+    print("  ".join(f"{code} {label}" for code, label in REASONS.items()))
+    while True:
+        try:
+            raw = input("排除原因（统一填 2 或 23，分别填如 A2 C13，回车跳过）> ")
+            reasons = parse_reasons(raw, targets)
+            break
+        except ValueError as exc:
+            print(exc)
+    rewrites = {}
+    while True:
+        letters = input(f"想改写哪条？可多选 {''.join(targets)}，回车跳过 > ").strip().upper()
+        if all(letter in targets for letter in letters):
+            break
+        print("请只输入已排除的字母。")
+    for letter in dict.fromkeys(letters):
+        i = targets[letter]
+        print(letter, options[i])
+        text = input("你的改写（回车略过）> ").strip()
+        if text:
+            rewrites[i] = text
+    return reasons, rewrites
 
 
 def ask(db, q):
@@ -50,8 +100,9 @@ def ask(db, q):
             break
         except ValueError as exc:
             print(exc)
-    note = "" if status == "skip" else input("原因或当下心情（回车略过）> ").strip()
-    record(db, q["id"], order, rejected, status, note)
+    reasons, rewrites = annotate(order, rejected, options) if rejected else ({}, {})
+    note = "" if status == "skip" else input("备注或当下心情（回车略过）> ").strip()
+    record(db, q["id"], order, rejected, status, note, reasons=reasons, rewrites=rewrites)
     return True
 
 
@@ -70,24 +121,29 @@ def generate(db, count):
             try:
                 for text, options in draft(complete, [], scene, original):
                     ids.append(save_question(db, text, options, mark["id"]))
-            except (ValueError, RuntimeError, OSError):
-                pass
+            except (ValueError, RuntimeError, OSError) as exc:
+                print("复盘题请求或解析失败：", exc)
             if not ids:
                 print("复盘题生成失败，原标记保留。")
     seen = {row[0] for row in db.execute("SELECT scene FROM questions")}
-    topics = random.sample(TOPICS, count - len(ids))
-    for _ in range(2):
+    for attempt in range(2):
+        remaining = count - len(ids)
+        if not remaining:
+            break
+        topics = random.sample(TOPICS, remaining)
         try:
             for scene, options in draft(complete, topics):
                 if scene not in seen:
                     seen.add(scene)
                     ids.append(save_question(db, scene, options))
-        except (ValueError, RuntimeError, OSError):
-            print("出题请求失败或格式异常，请检查模型配置和服务。")
+        except ValueError as exc:
+            print("出题格式异常：", exc)
+        except (RuntimeError, OSError) as exc:
+            print("出题请求失败：", exc)
             break
-        if len(ids) == count:
-            break
-        topics = random.sample(TOPICS, count - len(ids))
+        if len(ids) < count:
+            print(f"还缺 {count - len(ids)} 题，可能有缺项、重复或缺少具体发言。"
+                  + ("将补出一次。" if attempt == 0 else ""))
     return ids
 
 
@@ -115,7 +171,10 @@ def retry_id(db, number, *, manual=False):
         try:
             for scene, options in draft(complete, [], scene=latest["scene"], avoid=avoid):
                 return save_question(db, scene, options)
-        except (ValueError, RuntimeError, OSError):
+        except ValueError as exc:
+            print("换题格式异常：", exc)
+        except (RuntimeError, OSError) as exc:
+            print("换题请求失败：", exc)
             break
     print("未生成合格的新选项，保留历史，跳过本题。")
     return None
@@ -124,20 +183,22 @@ def retry_id(db, number, *, manual=False):
 def mixed_round(db, count):
     """满 30 天的已答题随机抽一至两道，跳过不算判断，题量保持不变。"""
     # rejected 保存排序后的原始选项下标，展示字母变化不会造成误判。
-    due = db.execute("""
+    # 旧版只有主题名的题保留历史和手动复测，不编造原题语境。
+    placeholders = ",".join("?" for _ in TOPICS)
+    due = db.execute(f"""
         SELECT question_id, julianday('now') - julianday(MAX(created)) AS days,
                COUNT(DISTINCT rejected) > 1 AS changed
         FROM attempts
         WHERE question_id IN (
             SELECT MAX(q.id) FROM questions q
             JOIN attempts a ON a.question_id=q.id
-            WHERE a.status IN ('reject', 'none')
+            WHERE a.status IN ('reject', 'none') AND q.scene NOT IN ({placeholders})
             GROUP BY q.scene
         ) AND status IN ('reject', 'none')
         GROUP BY question_id
         HAVING MAX(created) <= datetime('now', '-30 days')
         ORDER BY question_id
-    """).fetchall()
+    """, TOPICS).fetchall()
     # 时间权重取平方根，避免很久以前的题过度占优；排除集合变过则翻倍。
     weights = [(days / 30) ** 0.5 * (2 if changed else 1) for _, days, changed in due]
     old = []

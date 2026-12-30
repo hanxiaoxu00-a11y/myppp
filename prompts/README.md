@@ -4,7 +4,7 @@
 
 | 角色 | 切换命令 | 独立人设 |
 | --- | --- | --- |
-| 阿蒲 | `/pu` | [persona_v5.md](persona_v5.md) |
+| 阿蒲 | `/pu` | [persona_v6_2.md](persona_v6_2.md)（保留 [V6.1](persona_v6_1.md)、 [V6](persona_v6.md) 和 [V5](persona_v5.md) 供回退） |
 | 烬行 | `/jinxing` | [jinxing.md](jinxing.md) |
 | 度漪 | `/duyi` | [duyi.md](duyi.md) |
 | 塔塔 | `/tata` | [tata.md](tata.md) |

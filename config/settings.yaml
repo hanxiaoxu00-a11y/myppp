@@ -7,7 +7,7 @@ persona_snapshot: persona-cc7f1786b928
 history_turns: 24
 # 独立人设文件放在 prompts/，切换版本只需改对应文件名并重启聊天。
 personas:
-  阿蒲: persona_v5.md
+  阿蒲: persona_v6_2.md
   烬行: jinxing.md
   度漪: duyi.md
   塔塔: tata.md

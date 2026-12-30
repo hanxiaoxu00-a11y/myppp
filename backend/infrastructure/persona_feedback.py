@@ -12,6 +12,7 @@ def feedback_db(root):
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     try:
+        db.execute("PRAGMA foreign_keys=ON")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS marks(
                 id INTEGER PRIMARY KEY, context TEXT NOT NULL,
@@ -23,6 +24,11 @@ def feedback_db(root):
                 id INTEGER PRIMARY KEY, question_id INTEGER NOT NULL REFERENCES questions(id),
                 shown TEXT NOT NULL, rejected TEXT NOT NULL, status TEXT NOT NULL,
                 note TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS attempt_annotations(
+                attempt_id INTEGER NOT NULL REFERENCES attempts(id) ON DELETE CASCADE,
+                option_index INTEGER NOT NULL CHECK(option_index BETWEEN 0 AND 4),
+                reasons TEXT NOT NULL, rewrite TEXT NOT NULL,
+                PRIMARY KEY(attempt_id, option_index));
             CREATE INDEX IF NOT EXISTS by_question ON attempts(question_id);
         """)
         yield db
@@ -44,8 +50,15 @@ def save_question(db, scene, options, mark_id=None):
                           (scene, json.dumps(options, ensure_ascii=False), mark_id)).lastrowid
 
 
-def record(db, qid, order, rejected, status, note):
+def record(db, qid, order, rejected, status, note, *, reasons=None, rewrites=None):
     """每题立即提交，保留展示次序，跳过与全部接受分开。"""
+    reasons, rewrites = reasons or {}, rewrites or {}
+    annotated = reasons.keys() | rewrites.keys()
+    if annotated and (status != "reject" or not annotated.issubset(rejected)):
+        raise ValueError("只能标注已排除的回复")
     with db:
-        db.execute("INSERT INTO attempts(question_id,shown,rejected,status,note) VALUES(?,?,?,?,?)",
-                   (qid, json.dumps(order), json.dumps(rejected), status, note))
+        attempt = db.execute("INSERT INTO attempts(question_id,shown,rejected,status,note) VALUES(?,?,?,?,?)",
+                   (qid, json.dumps(order), json.dumps(rejected), status, note)).lastrowid
+        db.executemany("INSERT INTO attempt_annotations VALUES(?,?,?,?)",
+                       [(attempt, i, json.dumps(reasons.get(i, [])), rewrites.get(i, ""))
+                        for i in sorted(annotated)])
